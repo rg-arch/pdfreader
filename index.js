@@ -50,6 +50,7 @@ function parseText(text) {
   for (const bloco of blocos) {
     const cidade = getMatch(/^([A-ZÁÉÍÓÚÃÕÇ ]+)\s-/, bloco);
     if (!cidade) continue;
+    // if (cidade == "FUNDO DO REGISTRO CIVIL" )   continue;
 
     const cns = getMatch(/CNS\s*(\d+)/, bloco);
     const delegado = getMatch(/-\s*([A-ZÁÉÍÓÚÃÕÇ ]+)\s*-\s*CPF/, bloco);
@@ -94,7 +95,9 @@ async function insertData(data) {
     r.m11,r.m12,r.m13,r.m14,r.m15,r.m16,r.m17,r.m18,r.m19
   ]);
 
+
   await connection.query(query, [values]);
+  
   await connection.end();
 }
 
