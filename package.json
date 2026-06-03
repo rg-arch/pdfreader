@@ -5,6 +5,7 @@
   "license": "MIT",
   "dependencies": {
     "mysql2": "^3.0.0",
-    "pdf-parse": "^1.1.1"
+    "pdf-parse": "^1.1.1",
+    "uuidv7": "^1.2.1"
   }
 }

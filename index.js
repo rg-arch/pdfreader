@@ -56,6 +56,23 @@ function parseText(text) {
     const delegado = getMatch(/-\s*([A-ZÁÉÍÓÚÃÕÇ ]+)\s*-\s*CPF/, bloco);
     const cpf = getMatch(/CPF\s*([\d\*.-]+)/, bloco);
 
+    const mes_ref = getMatch(/MÊS\s*([\d\*.-]+)/, bloco);
+    console.log("mes_ref: " + mes_ref);
+    let posicao = 0
+    posicao = bloco.indexOf("MÊS ");
+    console.log ("posição: " + posicao);
+    if (posicao > 0 ) { posicao += 4; }
+    else {
+          posicao = bloco.indexOf("/202");
+          if ( posicao > -1 ) {
+            console.log("nova posicao: " + posicao);
+            posicao -= 2
+          }
+    }
+    const ano_mes = bloco.substring(posicao , posicao + 7);
+    console.log("ano_mes: " + ano_mes);
+    console.log("Bloco: " + bloco);
+
     let tipo_repasse = null;
     if (bloco.includes("ATOS PRETÉRITOS")) {
       tipo_repasse = "atos_preteritos";
@@ -71,6 +88,7 @@ function parseText(text) {
       delegado,
       cpf,
       tipo_repasse,
+      ano_mes,
       ...metrics
     });
   }
@@ -82,15 +100,15 @@ async function insertData(data) {
   const connection = await mysql.createConnection(dbConfig);
 
   const query = `
-    INSERT INTO repasses (
-      cidade, cns, delegado, cpf, tipo_repasse,
+    INSERT INTO transfers (
+      cidade, cns, delegado, cpf, tipo_repasse, ano_mes,
       m01,m02,m03,m04,m05,m06,m07,m08,m09,m10,
       m11,m12,m13,m14,m15,m16,m17,m18,m19
     ) VALUES ?
   `;
 
   const values = data.map(r => [
-    r.cidade, r.cns, r.delegado, r.cpf, r.tipo_repasse,
+    r.cidade, r.cns, r.delegado, r.cpf, r.tipo_repasse, r.ano_mes,
     r.m01,r.m02,r.m03,r.m04,r.m05,r.m06,r.m07,r.m08,r.m09,r.m10,
     r.m11,r.m12,r.m13,r.m14,r.m15,r.m16,r.m17,r.m18,r.m19
   ]);
