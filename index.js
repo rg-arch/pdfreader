@@ -21,22 +21,58 @@ const getMatch = (regex, text) => {
 function extractMetrics(block) {
   const metrics = {};
   for (let i = 1; i <= 19; i++) {
-     const code = String(i).padStart(2, "0");
-   /* const regex = new RegExp(`\\(${code}\\).*?R?\\$?\\s*([-\\d\\.,]+)`);
-    metrics[`m${code}`] = getMatch(regex, block); */
-    const regex = new RegExp(`\\(${code}\\).*?(-?)\\s*R?\\$?\\s*([\\d\\.,]+)`);
-    const match = block.match(regex);
-    metrics[`m${code}`] = getMatch(regex, block); 
+    const code = String(i).padStart(2, "0");
 
-    if (match) {
-    const sinal = match[1] === "-" ? -1 : 1;
-    const valor = match[2].replace(".", "").replace(",", ".");
+    const line = block
+      .split(/\r?\n/)
+      .find(l => l.startsWith(`(${code})`));
+
+    console.log(line);
+
+    if (line == null) { continue } ;
+    const line2 = line.replaceAll(", ", " ").concat(".");
+    console.log(line2);
+
+    if (line == null) {
+      continue;
+    }
+
+        const regex = new RegExp(`\\(${code}\\).*?(-?)\\s*R?\\$?\\s*([\\d\\.,]+)`);
+    const match = line2.match(regex);
+    let valueMatch = line2?.match(/(-?)R\$\s*([\d\.,]+)/);
+
+
+    console.log(valueMatch);
+
+    if (valueMatch == null) {
+      valueMatch = match;
+    }
+
+    if (code == "05") {
+      console.log("********");
+      console.log(line2.includes(`(${code})`));
+            console.log("********");
+      console.log("regex:" , regex);
+      console.log("block:", line2);
+      console.log("valueMatch:", valueMatch);
+      console.log("********");
+    }
+    //metrics[`m${code}`] = getMatch(regex, line2); 
+
+    if (true) {
+    const sinal = valueMatch[1] === "-" ? -1 : 1;
+    const valor = valueMatch[2].replaceAll(".", "").replace(",", ".");
       if (isNaN(valor)) 
         { metrics[`m${code}`] = null; }
     else
         { metrics[`m${code}`] = sinal * parseFloat(valor);; }
 
     } else {
+      if (code == "05") {
+        console.log("*********************");
+        console.log(line2);
+        console.log("*********************");
+      }
     metrics[`m${code}`] = null;
     }
   }
@@ -81,9 +117,13 @@ function parseText(text) {
     }
 
     const metrics = extractMetrics(bloco);
+    const { uuidv7 } = require('uuidv7');
+    const uuid = uuidv7();
+console.log(uuid); 
+console.log(`UUID: ${uuid}`);
 
     registros.push({
-      cidade,
+      uuid, cidade,
       cns,
       delegado,
       cpf,
@@ -91,23 +131,42 @@ function parseText(text) {
       ano_mes,
       ...metrics
     });
+
+
+    
   }
 
   return registros;
 }
 
+function uuidToBin(uuid2) {
+  // remove os hífens
+  console.log(uuid2);
+  if (uuid2 === undefined ) {
+      console.log("uuid2 undefined");
+  }
+  const hex = uuid2.replace(/-/g, '');
+
+  // converte para buffer (16 bytes)
+  return Buffer.from(hex, 'hex');
+}
+
 async function insertData(data) {
   const connection = await mysql.createConnection(dbConfig);
 
+    console.log("***************************");
+    console.log(data)
+    console.log("***************************");
+
+
   const query = `
-    INSERT INTO transfers (
+    INSERT INTO digicartorio.transfers ( id,
       cidade, cns, delegado, cpf, tipo_repasse, ano_mes,
       m01,m02,m03,m04,m05,m06,m07,m08,m09,m10,
       m11,m12,m13,m14,m15,m16,m17,m18,m19
-    ) VALUES ?
-  `;
+    ) VALUES ?  `;
 
-  const values = data.map(r => [
+  const values = data.map(r => [ uuidToBin(r.uuid), 
     r.cidade, r.cns, r.delegado, r.cpf, r.tipo_repasse, r.ano_mes,
     r.m01,r.m02,r.m03,r.m04,r.m05,r.m06,r.m07,r.m08,r.m09,r.m10,
     r.m11,r.m12,r.m13,r.m14,r.m15,r.m16,r.m17,r.m18,r.m19
